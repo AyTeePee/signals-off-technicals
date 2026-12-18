@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murphy Signals</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --panel:#ffffff; --ink:#1b1d21; --mute:#6b7078; --line:#e3e1da;
+    --green:#1f7a4d; --green-bg:#e3f2ea; --amber:#a86a00; --amber-bg:#fbefd5;
+    --red:#b3392f; --red-bg:#f8e3e0; --blue:#2c5aa0; --accent:#14213d;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#111317; --panel:#1a1d23; --ink:#ecebe6; --mute:#9aa0aa; --line:#2a2e36;
+      --green:#58c88e; --green-bg:#16301f; --amber:#e8b04a; --amber-bg:#35290f;
+      --red:#ec7b70; --red-bg:#3a1b18; --blue:#7fa6e6; --accent:#ecebe6; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+  header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-end;margin-bottom:16px}
+  h1{font:600 26px/1.1 Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--mute);font-size:13px}
+  .demo{background:var(--red-bg);color:var(--red);padding:8px 12px;border-radius:8px;margin-bottom:12px;font-weight:600}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .regime{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:14px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .g-A{background:var(--green-bg);color:var(--green)} .g-B{background:var(--green-bg);color:var(--green);opacity:.85}
+  .g-C{background:var(--amber-bg);color:var(--amber)} .g-Watch{background:var(--line);color:var(--mute)} .g-Avoid{background:var(--red-bg);color:var(--red)}
+  .r-Low{background:var(--green-bg);color:var(--green)} .r-Moderate{background:var(--amber-bg);color:var(--amber)} .r-High{background:var(--red-bg);color:var(--red)}
+  .breadth{flex:1;min-width:180px}
+  .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+  .bar>i{display:block;height:100%;background:var(--green)}
+  .notes{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+  .filters button,.filters select,.filters input{font:inherit;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .filters button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;transition:transform .08s}
+  .card:hover{transform:translateY(-1px);border-color:var(--mute)}
+  .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .tk{font-weight:700;font-size:18px}.nm{color:var(--mute);font-size:12px}
+  .px{text-align:right;font-variant-numeric:tabular-nums}
+  .chg.up{color:var(--green)}.chg.dn{color:var(--red)}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+  .score{font-size:12px;color:var(--mute)}
+  .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;font-variant-numeric:tabular-nums}
+  .lv{background:var(--bg);border-radius:8px;padding:6px 8px}
+  .lv small{display:block;color:var(--mute);font-size:11px}
+  .lv b{font-size:14px}
+  .setups{font-size:13px;color:var(--ink);min-height:20px}
+  svg.spark{width:100%;height:44px;margin-top:8px}
+  .detail{display:none;margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:13px}
+  .card.open .detail{display:block}
+  .detail ul{margin:4px 0 8px;padding-left:18px}
+  .detail .k{color:var(--mute)}
+  .ind{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;margin:8px 0;font-variant-numeric:tabular-nums}
+  details.how{margin-top:28px}
+  details.how summary{cursor:pointer;font-weight:600}
+  .how table{border-collapse:collapse;width:100%;margin-top:10px;font-size:13px}
+  .how td,.how th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  footer{margin-top:28px;color:var(--mute);font-size:12px}
+  @media (max-width:520px){.levels{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Murphy Signals</h1>
+      <div class="sub">Daily long-entry scan using the rules of <i>Technical Analysis of the Financial Markets</i></div>
+    </div>
+    <div class="sub" id="stamp">Loading…</div>
+  </header>
+
+  <div id="demo"></div>
+  <div class="panel regime" id="regime"></div>
+
+  <div class="filters" id="filters">
+    <button data-g="top" class="on">Actionable (A/B)</button>
+    <button data-g="all">All</button>
+    <button data-g="Watch">Watchlist</button>
+    <select id="grp"><option value="">All groups</option></select>
+    <select id="risk"><option value="">Any risk</option><option>Low</option><option>Moderate</option><option>High</option></select>
+    <input id="q" placeholder="Search ticker" size="12">
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <details class="how">
+    <summary>How the signals work</summary>
+    <div class="panel" style="margin-top:10px">
+      <p>Every instrument is scored 0–100 from five groups of evidence taken from the book, then graded. A and B grades need a recognised setup <em>and</em> a trend that isn't down.</p>
+      <table>
+        <tr><th>Evidence</th><th>Rules used</th></tr>
+        <tr><td>Trend (25)</td><td>Dow Theory swing highs/lows, price vs 50 &amp; 200-day MA, rising MAs, 4-9-18 day MA alignment</td></tr>
+        <tr><td>Setup (25)</td><td>4-week-high breakout (extra credit for 2-day close and 3% filter), pullback to the 20/50-day MA, 38–62% retracement bounce, MACD bullish cross, 4-9-18 alignment</td></tr>
+        <tr><td>Momentum (20)</td><td>MACD 12/26/9, RSI 14 (30/70), Slow Stochastic 14,3,3 (20/80)</td></tr>
+        <tr><td>Volume (15)</td><td>On-Balance Volume above its 20-day average and rising; volume ≥1.3× average on the signal day</td></tr>
+        <tr><td>Strength (15)</td><td>ADX ≥ 25 with +DI over −DI; a penalty if ADX is above 40 and turning down</td></tr>
+      </table>
+      <p><b>Stop:</b> the tighter of (last swing low − ¼ ATR) and (close − 2 ATR), never closer than 1 ATR. <b>Target 1</b> is 2× the risk; <b>Target 2</b> is the prior swing high or 3× risk, whichever is further. <b>Position size</b> shows shares per $10,000 account if you risk 1% on the trade.</p>
+      <p><b>Risk level</b> counts warnings: wide stop, high ATR, overbought RSI, price stretched above the 50-day MA, fading ADX, non-uptrend, below the 200-day MA. 0–1 = Low, 2–3 = Moderate, 4+ = High.</p>
+      <p><b>Regime panel:</b> breadth is the share of the universe in an uptrend; intermarket notes compare stocks, Treasuries, the dollar and gold, following the book's intermarket chapters.</p>
+    </div>
+  </details>
+
+  <footer>Educational tool, not investment advice. Signals are mechanical, are generated from end-of-day data, and will be wrong often. Always use a protective stop and size positions so a stop-out is a small, acceptable loss.</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let DATA = null, filt = "top";
+
+fetch("data/signals.json?" + Date.now()).then(r => r.json()).then(d => { DATA = d; init(); })
+  .catch(e => { $("#stamp").textContent = "Could not load data/signals.json (serve over http, not file://)"; console.error(e); });
+
+function init(){
+  $("#stamp").innerHTML = `Data as of <b>${DATA.data_asof}</b><br>Built ${DATA.generated_utc} UTC`;
+  if (DATA.demo) $("#demo").innerHTML = '<div class="demo">DEMO DATA: synthetic prices for layout testing only. Do not trade from this.</div>';
+  const g = [...new Set(DATA.signals.map(s => s.group))];
+  g.forEach(x => $("#grp").insertAdjacentHTML("beforeend", `<option>${x}</option>`));
+  const R = DATA.regime, a = DATA.signals.filter(s => s.grade==="A"||s.grade==="B").length;
+  const colour = R.label==="Risk-on" ? "g-A" : R.label==="Risk-off" ? "g-Avoid" : "g-C";
+  $("#regime").innerHTML = `
+    <div><div class="sub">Market regime</div><span class="pill ${colour}" style="font-size:15px">${R.label}</span></div>
+    <div class="breadth"><div class="sub">Breadth: ${R.breadth_pct}% of instruments in uptrends</div><div class="bar"><i style="width:${R.breadth_pct}%"></i></div></div>
+    <div><div class="sub">A/B setups today</div><b style="font-size:22px">${a}</b></div>
+    ${R.notes.length ? `<ul class="notes" style="flex-basis:100%">${R.notes.map(n=>`<li>${n}</li>`).join("")}</ul>` : ""}`;
+  document.querySelectorAll("#filters button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#filters button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); filt = b.dataset.g; render();
+  });
+  ["grp","risk","q"].forEach(id => $("#"+id).addEventListener("input", render));
+  render();
+}
+
+function spark(pts, stop, entry, t1){
+  const lo = Math.min(...pts, stop), hi = Math.max(...pts, t1);
+  const W=300,H=44, x = i => i/(pts.length-1)*W, y = v => H-2-(v-lo)/(hi-lo||1)*(H-4);
+  const line = pts.map((p,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join("");
+  const lvl = (v,c)=>`<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="3 3" stroke-width="1"/>`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${lvl(stop,"var(--red)")}${lvl(t1,"var(--green)")}<path d="${line}" fill="none" stroke="var(--blue)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function card(s){
+  const up = s.change_pct >= 0;
+  const actionable = s.grade==="A"||s.grade==="B"||s.grade==="C";
+  const i = s.ind;
+  return `<div class="card" onclick="this.classList.toggle('open')">
+    <div class="top">
+      <div><div class="tk">${s.ticker}</div><div class="nm">${s.name} · ${s.group}</div></div>
+      <div class="px"><b>${s.close.toFixed(2)}</b><div class="chg ${up?"up":"dn"}">${up?"+":""}${s.change_pct}%</div></div>
+    </div>
+    <div class="badges">
+      <span class="pill g-${s.grade}">${s.grade==="Watch"||s.grade==="Avoid"?s.grade:"Grade "+s.grade}</span>
+      <span class="pill r-${s.risk_level}">${s.risk_level} risk</span>
+      <span class="score">Score ${s.score}/100 · ${s.trend}</span>
+    </div>
+    <div class="setups">${s.setups.length ? s.setups.join(" · ") : "<span class='nm'>No active setup</span>"}</div>
+    ${actionable ? `<div class="levels">
+      <div class="lv"><small>Entry</small><b>${s.entry}</b></div>
+      <div class="lv"><small>Stop (−${s.risk_pct}%)</small><b style="color:var(--red)">${s.stop}</b></div>
+      <div class="lv"><small>Target 1 (2R)</small><b style="color:var(--green)">${s.target1}</b></div>
+      <div class="lv"><small>Target 2</small><b style="color:var(--green)">${s.target2}</b></div>
+    </div>` : ""}
+    ${spark(s.spark, s.stop, s.entry, s.target1)}
+    <div class="detail">
+      <div class="k">Why</div><ul>${s.why.map(w=>`<li>${w}</li>`).join("")}</ul>
+      <div class="k">Risk factors</div><ul>${s.risk_reasons.map(w=>`<li>${w}</li>`).join("")}</ul>
+      <div class="ind">
+        <div><span class="k">RSI</span> ${i.rsi}</div><div><span class="k">Stoch %K</span> ${i.stoch_k}</div><div><span class="k">ADX</span> ${i.adx}</div>
+        <div><span class="k">ATR</span> ${i.atr} (${i.atr_pct}%)</div><div><span class="k">50d MA</span> ${i.sma50}</div><div><span class="k">200d MA</span> ${i.sma200}</div>
+        <div><span class="k">Support</span> ${i.support}</div><div><span class="k">Resistance</span> ${i.resistance}</div><div><span class="k">Volume</span> ${i.vol_ratio}×</div>
+      </div>
+      <div><span class="k">Sizing:</span> risking 1% of a $10,000 account ≈ <b>${s.shares_per_10k_at_1pct}</b> shares at this stop.</div>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const g = $("#grp").value, r = $("#risk").value, q = $("#q").value.trim().toUpperCase();
+  let list = DATA.signals.filter(s =>
+    (filt==="all" || (filt==="top" && (s.grade==="A"||s.grade==="B")) || filt===s.grade) &&
+    (!g || s.group===g) && (!r || s.risk_level===r) && (!q || s.ticker.includes(q)));
+  $("#grid").innerHTML = list.length ? list.map(card).join("") :
+    `<div class="panel" style="grid-column:1/-1">Nothing matches. ${filt==="top"?"No A/B setups today is a valid outcome: the system is designed to wait. Try the Watchlist or All.":""}</div>`;
+}
+</script>
+</body>
+</html>
